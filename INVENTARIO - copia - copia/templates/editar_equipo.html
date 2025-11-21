@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Editar equipo{% endblock %}
+
+{% block content %}
+<div class="container col-md-8 my-4">
+
+  <h2 class="text-center mb-4">✏️ Editar equipo</h2>
+
+  <form method="post"
+        enctype="multipart/form-data"
+        class="glass-card p-4 rounded">
+
+    <div class="row g-3">
+
+      <!-- Fila 1 -->
+      <div class="col-md-6">
+        <label class="form-label">Nombre</label>
+        <input type="text" name="nombre" class="form-control dark-input"
+               value="{{ equipo[1] or '' }}" required>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">No. Factura</label>
+        <input type="text" name="num_factura" class="form-control dark-input"
+               value="{{ equipo[2] or '' }}">
+      </div>
+
+      <!-- Fila 2 -->
+      <div class="col-md-6">
+        <label class="form-label">MAC</label>
+        <input type="text" name="mac" class="form-control dark-input"
+               value="{{ equipo[3] or '' }}">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">IP</label>
+        <input type="text" name="ip" class="form-control dark-input"
+               value="{{ equipo[4] or '' }}">
+      </div>
+
+      <!-- Fila 3 -->
+      <div class="col-md-6">
+        <label class="form-label">Marca</label>
+        <input type="text" name="marca" class="form-control dark-input"
+               value="{{ equipo[5] or '' }}">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Modelo</label>
+        <input type="text" name="modelo" class="form-control dark-input"
+               value="{{ equipo[6] or '' }}">
+      </div>
+
+      <!-- Fila 4 -->
+      <div class="col-md-6">
+        <label class="form-label">Serie</label>
+        <input type="text" name="serie" class="form-control dark-input"
+               value="{{ equipo[7] or '' }}">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Fecha de compra</label>
+        <input type="date" name="fecha_compra" class="form-control dark-input"
+               value="{{ equipo[8] or '' }}">
+      </div>
+
+      <!-- Fila 5 -->
+      <div class="col-md-6">
+        <label class="form-label">Usuario asignado</label>
+        <input type="text" name="usuario_asignado" class="form-control dark-input"
+               value="{{ equipo[9] or '' }}">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Usuario dominio</label>
+        <input type="text" name="usuario_dominio" class="form-control dark-input"
+               value="{{ equipo[10] or '' }}">
+      </div>
+
+      <!-- Fila 6 -->
+      <div class="col-md-6">
+        <label class="form-label">En dominio</label>
+        <select name="en_dominio" class="form-select dark-input">
+          <option value="Sí" {{ 'selected' if equipo[11]=='Sí' }}>Sí</option>
+          <option value="No" {{ 'selected' if equipo[11]=='No' }}>No</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Symantec</label>
+        <select name="tiene_symantec" class="form-select dark-input">
+          <option value="Sí" {{ 'selected' if equipo[12]=='Sí' }}>Sí</option>
+          <option value="No" {{ 'selected' if equipo[12]=='No' }}>No</option>
+        </select>
+      </div>
+
+      <!-- Fila 7 -->
+      <div class="col-md-6">
+        <label class="form-label">BitLocker</label>
+        <select name="bitlocker" class="form-select dark-input">
+          <option value="Sí" {{ 'selected' if equipo[13]=='Sí' }}>Sí</option>
+          <option value="No" {{ 'selected' if equipo[13]=='No' }}>No</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Conectada a internet</label>
+        <select name="conectada_internet" class="form-select dark-input">
+          <option value="Sí" {{ 'selected' if equipo[14]=='Sí' }}>Sí</option>
+          <option value="No" {{ 'selected' if equipo[14]=='No' }}>No</option>
+        </select>
+      </div>
+
+      <!-- Fila 8 -->
+      <div class="col-md-6">
+        <label class="form-label">Empresa</label>
+        <select name="empresa" class="form-select dark-input">
+          <option value="Silicatos" {{ 'selected' if equipo[17]=='Silicatos' }}>Silicatos</option>
+          <option value="Silcomer" {{ 'selected' if equipo[17]=='Silcomer' }}>Silcomer</option>
+        </select>
+      </div>
+
+    </div> <!-- FIN row -->
+
+    <!-- Archivo actual -->
+    <div class="mt-4">
+      <label class="form-label">📄 Archivo actual</label><br>
+
+      {% if equipo|length > 15 and equipo[15] %}
+        {% set fname = (equipo[15] or '')|replace('\\','/') %}
+        {% if 'static/uploads/' in fname %}
+          {% set fname = fname|replace('static/uploads/', '') %}
+        {% endif %}
+        <a href="{{ url_for('descargar_upload', filename=fname) }}"
+           target="_blank"
+           class="btn btn-outline-info btn-sm">
+           Ver archivo
+        </a>
+      {% else %}
+        <span class="text-muted">— Sin archivo —</span>
+      {% endif %}
+    </div>
+
+    <!-- Subir nuevo archivo -->
+    <div class="mt-3">
+      <label class="form-label">⬆️ Subir nuevo archivo (opcional)</label>
+      <input type="file" name="archivo" class="form-control dark-input">
+      <div class="form-text text-muted">Si subes uno nuevo, reemplaza al actual.</div>
+    </div>
+
+    <!-- Botones -->
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-success">💾 Guardar cambios</button>
+      <a href="/equipos" class="btn btn-secondary">⬅ Volver</a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}

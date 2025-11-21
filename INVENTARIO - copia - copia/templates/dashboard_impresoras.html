@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Impresoras registradas{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">🖨️ Impresoras registradas</h2>
+    <p class="text-muted small mb-0">
+      Mostrando {{ datos|length }} impresoras activas
+    </p>
+  </div>
+  <div class="ms-auto d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('nueva_impresora') }}" class="btn btn-success">➕ Nueva impresora</a>
+    <a href="{{ url_for('reporte_impresoras_pdf') }}" class="btn btn-primary">📄 PDF</a>
+    <a href="{{ url_for('reporte_impresoras_csv') }}" class="btn btn-warning">📁 CSV</a>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">🏠 Inicio</a>
+  </div>
+</div>
+
+{% if datos %}
+  <div class="table-responsive glass-effect p-2 rounded">
+    <table class="table table-dark table-striped text-center align-middle">
+      <thead>
+        <tr>
+          <th>Marca</th>
+          <th>Modelo</th>
+          <th>MAC</th>
+          <th>IP</th>
+          <th>Serie</th>
+          <th>Área</th>
+          <th>Archivo</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in datos %}
+        {# p: 0 id, 1 marca, 2 modelo, 3 mac, 4 ip, 5 serie, 6 area, 7 archivo, 8 activo #}
+        {% set tiene_archivo = (p|length > 7 and p[7]) %}
+        <tr>
+          <td>{{ p[1] }}</td>
+          <td>{{ p[2] }}</td>
+          <td>{{ p[3] }}</td>
+          <td>{{ p[4] }}</td>
+          <td>{{ p[5] }}</td>
+          <td>{{ p[6] }}</td>
+          <td>
+            {% if tiene_archivo %}
+              <a href="{{ url_for('archivo_impresora', id=p[0]) }}" target="_blank" class="btn btn-outline-info btn-sm">📎 Ver</a>
+              <form action="{{ url_for('eliminar_archivo_impresora', id=p[0]) }}"
+                    method="post" class="d-inline"
+                    onsubmit="return confirm('¿Eliminar el archivo adjunto de esta impresora?');">
+                <button type="submit" class="btn btn-outline-danger btn-sm">🗑️</button>
+              </form>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="d-flex justify-content-center gap-2 flex-wrap">
+            <a href="{{ url_for('editar_impresora', id=p[0]) }}" class="btn btn-sm btn-outline-warning">✏️</a>
+            <a href="{{ url_for('eliminar_impresora', id=p[0]) }}"
+               class="btn btn-sm btn-outline-danger"
+               onclick="return confirm('¿Eliminar esta impresora?');">🗑️</a>
+
+            <form action="{{ url_for('toggle_activo_impresora', id=p[0]) }}"
+                  method="post" class="d-inline"
+                  onsubmit="return confirm('¿Marcar esta impresora como inactiva?');">
+              <button type="submit" class="btn btn-sm btn-warning" title="Marcar como inactiva">🚫</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="text-center text-muted mt-5">No hay impresoras registradas.</p>
+{% endif %}
+
+{% endblock %}

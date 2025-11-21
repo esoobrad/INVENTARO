@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Inactivos — Todos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+
+<style>
+  html, body { background: transparent !important; }
+  .dark-bg    { background: transparent !important; }
+
+  #webgl-canvas{
+    position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0;
+  }
+  .layer{ position: relative; z-index: 1; }
+
+  /* Cristal blanco */
+  .glass-card{
+    --glass-alpha: 0.45;
+    background: rgba(148, 148, 148,var(--glass-alpha));
+    border: 1px solid rgba(148, 148, 148, 0.075);
+    border-radius: 16px;
+    backdrop-filter: blur(10px) saturate(120%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    color: #111;
+  }
+
+  .table-dark{
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: rgba(0,0,0,0.04);
+    --bs-table-hover-bg: rgba(0,0,0,0.06);
+    color: #111;
+  }
+  .table thead th{
+    background: rgba(0,0,0,0.05) !important;
+    border-color: rgba(0,0,0,0.08) !important;
+  }
+  .table tbody td{
+    border-color: rgba(0,0,0,0.06) !important;
+  }
+
+  .badge-soft{
+    background: rgba(0,0,0,0.08);
+    border: 1px solid rgba(0,0,0,0.10);
+    color: #111;
+  }
+
+  .btn-outline-light{ border-color: rgba(0,0,0,0.25); color:#111; }
+  .btn-outline-light:hover{ background:rgba(0,0,0,0.07); color:#111; }
+</style>
+</head>
+
+<body class="dark-bg text-light">
+  <!-- Fondo animado -->
+  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+  <div class="layer">
+    <div class="container my-4">
+      <div class="glass-card p-3 p-md-4">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+          <h2 class="mb-0">🔕 Inactivos — Todos</h2>
+          <span class="badge bg-secondary ms-2">{{ total }}</span>
+          <div class="ms-auto d-flex gap-2">
+            <a href="/" class="btn btn-outline-light">← Volver</a>
+          </div>
+        </div>
+
+        <form method="get" class="mb-3">
+          <div class="input-group">
+            <span class="input-group-text">🔎</span>
+            <input type="text" class="form-control"
+                   name="q"
+                   placeholder="Buscar en todos (marca, modelo, IP, nombre, área, etc.)"
+                   value="{{ q }}">
+            <button class="btn btn-primary" type="submit">Buscar</button>
+            <a class="btn btn-outline-light" href="{{ url_for('inactivos') }}">Limpiar</a>
+          </div>
+        </form>
+
+        <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="pills-equipos-tab" data-bs-toggle="pill" data-bs-target="#pills-equipos" type="button" role="tab">
+              💻 Equipos <span class="badge bg-secondary">{{ data.equipos|length }}</span>
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pills-impresoras-tab" data-bs-toggle="pill" data-bs-target="#pills-impresoras" type="button" role="tab">
+              🖨️ Impresoras <span class="badge bg-secondary">{{ data.impresoras|length }}</span>
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pills-camaras-tab" data-bs-toggle="pill" data-bs-target="#pills-camaras" type="button" role="tab">
+              🎥 Cámaras <span class="badge bg-secondary">{{ data.camaras|length }}</span>
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="pills-otros-tab" data-bs-toggle="pill" data-bs-target="#pills-otros" type="button" role="tab">
+              ⚙️ Otros <span class="badge bg-secondary">{{ data.otros|length }}</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content" id="pills-tabContent">
+          <!-- ===================== EQUIPOS (tupla) ===================== -->
+          <div class="tab-pane fade show active" id="pills-equipos" role="tabpanel">
+            {% if data.equipos %}
+            <div class="table-responsive">
+              <table class="table table-dark table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th>ID</th><th>Nombre</th><th>IP</th><th>Usuario</th><th>Marca</th><th>Modelo</th><th>Empresa</th>
+                    <th class="text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for e in data.equipos %}
+                  {# e: 0 id, 1 nombre, 4 ip, 9 usuario_asignado, 5 marca, 6 modelo, 17 empresa #}
+                  <tr>
+                    <td>#{{ e[0] }}</td>
+                    <td>{{ e[1] or '—' }}</td>
+                    <td><span class="badge badge-soft">{{ e[4] or '—' }}</span></td>
+                    <td>{{ e[9] or '—' }}</td>
+                    <td>{{ e[5] or '—' }}</td>
+                    <td>{{ e[6] or '—' }}</td>
+                    <td>{{ e[17] or '—' }}</td>
+                    <td class="text-center">
+                      <form action="{{ url_for('toggle_activo_equipo', id=e[0]) }}" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-success" title="Activar equipo">✅ Activar</button>
+                      </form>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+              <p class="text-muted">No hay equipos inactivos.</p>
+            {% endif %}
+          </div>
+
+          <!-- ===================== IMPRESORAS (tupla) ===================== -->
+          <div class="tab-pane fade" id="pills-impresoras" role="tabpanel">
+            {% if data.impresoras %}
+            <div class="table-responsive">
+              <table class="table table-dark table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th>ID</th><th>Marca</th><th>Modelo</th><th>IP</th><th>MAC</th><th>Serie</th><th>Área</th>
+                    <th class="text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for p in data.impresoras %}
+                  {# p: 0 id, 1 marca, 2 modelo, 3 mac, 4 ip, 5 serie, 6 area, 7 archivo (opcional) #}
+                  <tr>
+                    <td>#{{ p[0] }}</td>
+                    <td>{{ p[1] or '—' }}</td>
+                    <td>{{ p[2] or '—' }}</td>
+                    <td><span class="badge badge-soft">{{ p[4] or '—' }}</span></td>
+                    <td>{{ p[3] or '—' }}</td>
+                    <td>{{ p[5] or '—' }}</td>
+                    <td>{{ p[6] or '—' }}</td>
+                    <td class="text-center">
+                      <form action="{{ url_for('toggle_activo_impresora', id=p[0]) }}" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-success" title="Activar impresora">✅ Activar</button>
+                      </form>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+              <p class="text-muted">No hay impresoras inactivas.</p>
+            {% endif %}
+          </div>
+
+          <!-- ===================== CÁMARAS (tupla) ===================== -->
+          <div class="tab-pane fade" id="pills-camaras" role="tabpanel">
+            {% if data.camaras %}
+            <div class="table-responsive">
+              <table class="table table-dark table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th>ID</th><th>Marca</th><th>Modelo</th><th>IP</th><th>Serie</th><th>Área</th><th>Estado</th>
+                    <th class="text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for c in data.camaras %}
+                  {# c: 0 id, 1 marca, 2 modelo, 3 mac, 4 ip, 5 serie, 6 area, 7 estado, 8 archivo #}
+                  <tr>
+                    <td>#{{ c[0] }}</td>
+                    <td>{{ c[1] or '—' }}</td>
+                    <td>{{ c[2] or '—' }}</td>
+                    <td><span class="badge badge-soft">{{ c[4] or '—' }}</span></td>
+                    <td>{{ c[5] or '—' }}</td>
+                    <td>{{ c[6] or '—' }}</td>
+                    <td>{{ c[7] or '—' }}</td>
+                    <td class="text-center">
+                      <form action="{{ url_for('toggle_activo_camara', id=c[0]) }}" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-success" title="Activar cámara">✅ Activar</button>
+                      </form>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+              <p class="text-muted">No hay cámaras inactivas.</p>
+            {% endif %}
+          </div>
+
+          <!-- ===================== OTROS (tupla) ===================== -->
+          <div class="tab-pane fade" id="pills-otros" role="tabpanel">
+            {% if data.otros %}
+            <div class="table-responsive">
+              <table class="table table-dark table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th>ID</th><th>Nombre</th><th>Área</th><th>IP</th><th>Descripción</th>
+                    <th class="text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for o in data.otros %}
+                  {# o: 0 id, 1 marca, 2 modelo, 3 mac, 4 ip, 5 serie, 6 area, 7 nombre, 8 descripcion, 9 archivo #}
+                  <tr>
+                    <td>#{{ o[0] }}</td>
+                    <td>{{ o[7] or (o[2] or '—') }}</td>
+                    <td>{{ o[6] or '—' }}</td>
+                    <td><span class="badge badge-soft">{{ o[4] or '—' }}</span></td>
+                    <td class="text-start">{{ o[8] or '—' }}</td>
+                    <td class="text-center">
+                      <form action="{{ url_for('toggle_activo_otro', id=o[0]) }}" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-success" title="Activar registro">✅ Activar</button>
+                      </form>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+              <p class="text-muted">No hay “Otros” inactivos.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shaders -->
+  <script id="js-vertex-shader" type="x-shader/x-vertex">
+  attribute vec3 position;
+  void main(){ gl_Position = vec4(position, 1.0); }
+  </script>
+  <script id="js-fragment-shader" type="x-shader/x-fragment">
+  precision highp float;
+  uniform vec2 resolution; uniform float time; uniform float xScale; uniform float yScale; uniform float distortion;
+  void main(){
+    vec2 p = (gl_FragCoord.xy * 2.0 - resolution) / min(resolution.x, resolution.y);
+    float d = length(p) * distortion;
+    float rx = p.x * (1.0 + d), gx = p.x, bx = p.x * (1.0 - d);
+    float r = 0.05 / abs(p.y + sin((rx + time) * xScale) * yScale);
+    float g = 0.05 / abs(p.y + sin((gx + time) * xScale) * yScale);
+    float b = 0.05 / abs(p.y + sin((bx + time) * xScale) * yScale);
+    gl_FragColor = vec4(r, g, b, 1.0);
+  }
+  </script>
+
+  <!-- Three + Bootstrap JS -->
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Fondo animado -->
+  <script>
+  class Stage{
+    constructor(){ this.renderParam = { clearColor: 0x0a0a0a, width: window.innerWidth, height: window.innerHeight }; }
+    init(){
+      this.scene = new THREE.Scene();
+      this.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("webgl-canvas"), antialias: true });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.renderer.setClearColor(new THREE.Color(this.renderParam.clearColor));
+      this.renderer.setSize(this.renderParam.width, this.renderParam.height, false);
+      this.camera = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+      this.camera.updateProjectionMatrix();
+    }
+    onResize(){ this.renderer.setSize(window.innerWidth, window.innerHeight, false); this.camera.updateProjectionMatrix(); }
+    render(){ this.renderer.render(this.scene, this.camera); }
+  }
+  class MeshPlane{
+    constructor(stage){
+      this.stage = stage;
+      this.uniforms = {
+        resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+        time: { value: 0.0 }, xScale: { value: 1.2 }, yScale: { value: 0.55 }, distortion: { value: 0.050 }
+      };
+    }
+    init(){
+      const position = new Float32Array([-1,-1,0, 1,-1,0, -1,1,0, 1,-1,0, -1,1,0, 1,1,0]);
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(position,3));
+      const m = new THREE.RawShaderMaterial({ vertexShader: document.getElementById("js-vertex-shader").textContent,
+        fragmentShader: document.getElementById("js-fragment-shader").textContent, uniforms: this.uniforms, side: THREE.DoubleSide });
+      this.mesh = new THREE.Mesh(g, m); this.stage.scene.add(this.mesh);
+    }
+    onResize(){ this.uniforms.resolution.value.set(window.innerWidth, window.innerHeight); }
+    onRaf(){ this.uniforms.time.value += 0.01; }
+  }
+  (() => {
+    const stage = new Stage(); stage.init();
+    const plane = new MeshPlane(stage); plane.init();
+    window.addEventListener("resize", () => { stage.onResize(); plane.onResize(); });
+    const loop = () => { requestAnimationFrame(loop); plane.onRaf(); stage.render(); }; loop();
+  })();
+  </script>
+</body>
+</html>

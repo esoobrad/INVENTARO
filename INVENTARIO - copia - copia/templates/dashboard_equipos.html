@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Equipos (activos){% endblock %}
+
+{% block extra_head %}
+  <!-- DataTables CSS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.0.5/css/dataTables.dataTables.min.css" />
+{% endblock %}
+
+{% block content %}
+<div class="py-3">
+
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+      <h2 class="page-title mb-0">💻 Equipos de Cómputo</h2>
+      <p class="text-muted small mb-0">Mostrando {{ equipos|length }} equipos activos</p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light">← Volver</a>
+      <a href="{{ url_for('nuevo_equipo') }}" class="btn btn-primary">+ Nuevo equipo</a>
+      <a href="{{ url_for('reporte_equipos_pdf') }}" class="btn btn-outline-info">📄 PDF</a>
+      <a href="{{ url_for('reporte_equipos_csv') }}" class="btn btn-outline-warning">📁 CSV</a>
+    </div>
+  </div>
+
+  <!-- Buscador -->
+  <div class="glass-effect p-3 rounded mb-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-lg-6">
+        <strong>Buscar</strong>
+        <div class="small text-muted">Filtra por nombre, IP, usuario, marca, etc.</div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="input-group">
+          <span class="input-group-text dark-input">🔎</span>
+          <input id="global-search"
+                 type="text"
+                 class="form-control dark-input"
+                 placeholder="Escribe para filtrar..."
+                 value="{{ q or '' }}">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="table-responsive glass-effect p-3 rounded">
+    <table id="tabla-equipos"
+           class="table table-dark table-hover align-middle display"
+           style="width:100%">
+
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>IP</th>
+          <th>Usuario asignado</th>
+          <th>Marca</th>
+          <th>Modelo</th>
+          <th>Empresa</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">Acciones</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for equipo in equipos %}
+        <tr>
+          <td>{{ equipo[0] }}</td>
+          <td>{{ equipo[1] or "—" }}</td>
+
+          <td>
+            {% if equipo[4] %}
+              <span class="badge bg-accent">{{ equipo[4] }}</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+
+          <td>{{ equipo[9] or "—" }}</td>
+          <td>{{ equipo[5] or "—" }}</td>
+          <td>{{ equipo[6] or "—" }}</td>
+          <td>{{ equipo[17] or "—" }}</td>
+
+          <td class="text-center">
+            {% if equipo[18] == 1 %}
+              <span class="badge bg-success">Activo</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactivo</span>
+            {% endif %}
+          </td>
+
+          <td class="text-center">
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+
+              <a href="{{ url_for('ver_equipo', id=equipo[0]) }}" class="btn btn-sm btn-outline-info">🔍</a>
+              <a href="{{ url_for('editar_equipo', id=equipo[0]) }}" class="btn btn-sm btn-outline-light">✏️</a>
+
+              <a href="{{ url_for('eliminar_equipo_route', id=equipo[0]) }}"
+                 class="btn btn-sm btn-outline-danger"
+                 onclick="return confirm('¿Seguro que deseas eliminar este equipo?');">
+                 🗑️
+              </a>
+
+              <form action="{{ url_for('toggle_activo_equipo', id=equipo[0]) }}" method="post">
+                {% if equipo[18] == 1 %}
+                  <button type="submit" class="btn btn-sm btn-warning">🚫</button>
+                {% else %}
+                  <button type="submit" class="btn btn-sm btn-success">✅</button>
+                {% endif %}
+              </form>
+
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+
+    </table>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <!-- jQuery & DataTables -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/2.0.5/js/dataTables.min.js"></script>
+
+  <script>
+    function ipToNum(ip){
+      const parts = (ip || '').split('.');
+      if(parts.length !== 4) return -1;
+      let n = 0;
+      for(let i=0;i<4;i++){
+        const x = parseInt(parts[i]);
+        if(isNaN(x) || x<0 || x>255) return -1;
+        n = (n << 8) + x;
+      }
+      return n >>> 0;
+    }
+
+    $.fn.dataTable.ext.type.order['ip-pre'] = d => ipToNum(d.replace(/<[^>]+>/g,''));
+
+    $(function(){
+      const tabla = $('#tabla-equipos').DataTable({
+        pageLength: 25,
+        searching: true,
+        columnDefs: [
+          { targets: 2, type: 'ip' },     // Columna IP
+          { targets: [8], orderable: false } // Acciones
+        ],
+        language: { url: 'https://cdn.datatables.net/plug-ins/2.0.5/i18n/es-ES.json' }
+      });
+      $('#global-search').on('keyup change', function(){
+        tabla.search(this.value).draw();
+      });
+    });
+  </script>
+{% endblock %}

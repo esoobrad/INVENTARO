@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Otros - Sistema de Inventario{% endblock %}
+
+{% block content %}
+
+<div class="container my-4">
+  <div class="glass-card p-3 p-md-4">
+    
+    <!-- Header -->
+    <div class="d-flex align-items-center mb-3 flex-wrap gap-2">
+      <h2 class="page-title mb-0">🧩 Otros</h2>
+      <div class="ms-auto d-flex flex-wrap gap-2">
+        <a href="{{ url_for('nuevo_otro') }}" class="btn btn-success btn-sm">
+          ➕ Nuevo
+        </a>
+        <a href="{{ url_for('reporte_otros_pdf') }}" class="btn btn-primary btn-sm">
+          📄 PDF
+        </a>
+        <a href="{{ url_for('reporte_otros_csv') }}" class="btn btn-warning btn-sm">
+          📁 CSV
+        </a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-sm">
+          🏠 Inicio
+        </a>
+      </div>
+    </div>
+
+    {% if datos %}
+      <div class="table-responsive">
+        <table class="table table-dark table-bordered align-middle text-center mb-0">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Área</th>
+              <th>IP</th>
+              <th>Descripción</th>
+              <th>Archivo</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in datos %}
+            {# 
+               Según la tabla "otros" en tu BD (mi_modelo.py):
+               0:id, 1:nombre, 2:marca, 3:modelo,
+               4:mac, 5:ip, 6:serie, 7:area,
+               8:descripcion, 9:archivo
+            #}
+            <tr>
+              <td>{{ r[1] or '—' }}</td>
+              <td>{{ r[7] or '—' }}</td>
+              <td>
+                {% if r[5] %}
+                  <span class="badge bg-soft">{{ r[5] }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="text-start">
+                {{ r[8] or '—' }}
+              </td>
+              <td>
+                {% if r|length > 9 and r[9] %}
+                  <a class="btn btn-outline-info btn-sm"
+                     target="_blank"
+                     href="{{ url_for('archivo_otro', id=r[0]) }}">
+                    📎 Ver
+                  </a>
+                  <form method="post"
+                        action="{{ url_for('eliminar_archivo_otro', id=r[0]) }}"
+                        class="d-inline"
+                        onsubmit="return confirm('¿Eliminar archivo adjunto?');">
+                    <button class="btn btn-outline-danger btn-sm">
+                      🗑️
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="d-flex justify-content-center gap-2">
+                <a href="{{ url_for('editar_otro', id=r[0]) }}"
+                   class="btn btn-outline-warning btn-sm">
+                  ✏️
+                </a>
+                <a href="{{ url_for('eliminar_otro', id=r[0]) }}"
+                   class="btn btn-outline-danger btn-sm"
+                   onclick="return confirm('¿Eliminar este registro?');">
+                  🗑️
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-center text-muted mt-4 mb-0">
+        No hay registros en <strong>“Otros”</strong>.
+      </p>
+    {% endif %}
+
+  </div><!-- /glass-card -->
+</div><!-- /container -->
+
+{% endblock %}

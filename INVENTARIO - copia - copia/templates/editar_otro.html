@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Editar - Otros{% endblock %}
+
+{% block content %}
+<div class="container col-md-6 my-4">
+
+  <h2 class="text-center mb-4">✏️ Editar “Otros”</h2>
+
+  <form method="post"
+        enctype="multipart/form-data"
+        class="glass-card p-4 rounded">
+
+    <!-- Nombre -->
+    <div class="mb-3">
+      <label class="form-label">Nombre</label>
+      <input type="text"
+             name="nombre"
+             value="{{ otro[7] or '' }}"
+             class="form-control dark-input"
+             required>
+    </div>
+
+    <!-- Datos -->
+    <div class="row g-3">
+
+      <div class="col-md-6">
+        <label class="form-label">Área</label>
+        <input type="text"
+               name="area"
+               value="{{ otro[6] or '' }}"
+               class="form-control dark-input">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">IP</label>
+        <input type="text"
+               name="ip"
+               value="{{ otro[4] or '' }}"
+               class="form-control dark-input">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Marca</label>
+        <input type="text"
+               name="marca"
+               value="{{ otro[1] or '' }}"
+               class="form-control dark-input">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Modelo</label>
+        <input type="text"
+               name="modelo"
+               value="{{ otro[2] or '' }}"
+               class="form-control dark-input">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Serie</label>
+        <input type="text"
+               name="serie"
+               value="{{ otro[5] or '' }}"
+               class="form-control dark-input">
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">Descripción</label>
+        <textarea name="descripcion"
+                  class="form-control dark-input"
+                  rows="2">{{ otro[8] or '' }}</textarea>
+      </div>
+
+    </div>
+
+    <!-- Archivo -->
+    <div class="mt-3">
+      <label class="form-label">Reemplazar archivo (opcional)</label>
+      <input type="file" name="archivo" class="form-control dark-input">
+
+      {% if otro|length > 9 and otro[9] %}
+      <div class="mt-3">
+        <a href="{{ url_for('archivo_otro', id=otro[0]) }}"
+           target="_blank"
+           class="btn btn-outline-info btn-sm">
+          📎 Ver archivo actual
+        </a>
+
+        <form method="post"
+              action="{{ url_for('eliminar_archivo_otro', id=otro[0]) }}"
+              style="display:inline"
+              onsubmit="return confirm('¿Eliminar archivo?');">
+          <button class="btn btn-outline-danger btn-sm">🗑</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Botones -->
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-success">💾 Guardar</button>
+      <a href="{{ url_for('ver_otros') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}

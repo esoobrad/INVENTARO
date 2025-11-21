@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>{% block title %}Sistema de Inventario{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  {% block extra_head %}{% endblock %}
+
+
+  <!-- Bootstrap -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+
+  <!-- CSS propio -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}" />
+</head>
+
+<body class="dark-bg text-light">
+  <!-- Fondo animado global -->
+  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido principal -->
+  <main class="container pb-4" style="position:relative; z-index:1;">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ===== Shaders UNA SOLA VEZ ===== -->
+  <script id="js-vertex-shader" type="x-shader/x-vertex">
+  attribute vec3 position;
+  void main(){
+    gl_Position = vec4(position,1.0);
+  }
+  </script>
+
+  <script id="js-fragment-shader" type="x-shader/x-fragment">
+  precision highp float;
+  uniform vec2 resolution;
+  uniform float time;
+  uniform float xScale;
+  uniform float yScale;
+  uniform float distortion;
+  void main(){
+    vec2 p=(gl_FragCoord.xy*2.0-resolution)/min(resolution.x,resolution.y);
+    float d=length(p)*distortion;
+    float rx=p.x*(1.0+d), gx=p.x, bx=p.x*(1.0-d);
+    float r=0.05/abs(p.y+sin((rx+time)*xScale)*yScale);
+    float g=0.05/abs(p.y+sin((gx+time)*xScale)*yScale);
+    float b=0.05/abs(p.y+sin((bx+time)*xScale)*yScale);
+    gl_FragColor=vec4(r,g,b,1.0);
+  }
+  </script>
+
+  <!-- Three.js solo una vez -->
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+
+  <script>
+  class Stage{
+    constructor(){
+      this.renderParam={clearColor:0x000000,width:innerWidth,height:innerHeight};
+    }
+    init(){
+      this.scene=new THREE.Scene();
+      this.renderer=new THREE.WebGLRenderer({
+        canvas:document.getElementById("webgl-canvas"),
+        antialias:true
+      });
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+      this.renderer.setClearColor(new THREE.Color(this.renderParam.clearColor));
+      this.renderer.setSize(innerWidth,innerHeight,false);
+      this.camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+      this.camera.updateProjectionMatrix();
+    }
+    onResize(){
+      this.renderer.setSize(innerWidth,innerHeight,false);
+      this.camera.updateProjectionMatrix();
+    }
+    render(){ this.renderer.render(this.scene,this.camera); }
+  }
+
+  class MeshPlane{
+    constructor(stage){
+      this.stage=stage;
+      this.uniforms={
+        resolution:{value:new THREE.Vector2(innerWidth,innerHeight)},
+        time:{value:0.0},
+        xScale:{value:1.2},
+        yScale:{value:0.55},
+        distortion:{value:0.050}
+      };
+    }
+    init(){
+      const pos=new Float32Array([
+        -1,-1,0,  1,-1,0,  -1,1,0,
+         1,-1,0, -1,1,0,   1,1,0
+      ]);
+      const g=new THREE.BufferGeometry();
+      g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+      const m=new THREE.RawShaderMaterial({
+        vertexShader:document.getElementById("js-vertex-shader").textContent,
+        fragmentShader:document.getElementById("js-fragment-shader").textContent,
+        uniforms:this.uniforms,
+        side:THREE.DoubleSide
+      });
+      this.mesh=new THREE.Mesh(g,m);
+      this.stage.scene.add(this.mesh);
+    }
+    onResize(){
+      this.uniforms.resolution.value.set(innerWidth,innerHeight);
+    }
+    onRaf(){ this.uniforms.time.value+=0.01; }
+  }
+
+  (() => {
+    const stage=new Stage(); stage.init();
+    const mesh=new MeshPlane(stage); mesh.init();
+
+    addEventListener("resize",()=>{
+      stage.onResize();
+      mesh.onResize();
+    });
+
+    const loop=()=>{
+      requestAnimationFrame(loop);
+      mesh.onRaf();
+      stage.render();
+    };
+    loop();
+  })();
+  </script>
+ {% block extra_js %}{% endblock %}
+</body>
+</html>
